@@ -84,6 +84,9 @@ SELECT incident_id, server_id, incident_type, severity, title, description, stat
        diagnosis, resolution_summary, created_at, updated_at, resolved_at
 FROM opsagent.incidents_by_id WHERE incident_id = ?
 """
+_UPDATE_INCIDENT_UPDATED_AT = """
+UPDATE opsagent.incidents_by_id SET updated_at = ? WHERE incident_id = ?
+"""
 _UPDATE_INCIDENT = """
 UPDATE opsagent.incidents_by_id
 SET status = ?, diagnosis = ?, resolution_summary = ?, updated_at = ?, resolved_at = ?
@@ -499,6 +502,13 @@ def update_incident(
             get_prepared(_DELETE_OPEN_INCIDENT),
             (incident_id.int % SHARD_COUNT, incident.created_at, incident_id),
         )
+
+
+def set_incident_updated_at(incident_id: UUID, updated_at: datetime) -> None:
+    """Force an incident's ``updated_at`` (used to simulate a stale run in tests)."""
+    get_session().execute(
+        get_prepared(_UPDATE_INCIDENT_UPDATED_AT), (_as_utc(updated_at), incident_id)
+    )
 
 
 # --- events ----------------------------------------------------------------

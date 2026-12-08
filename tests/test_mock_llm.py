@@ -72,6 +72,7 @@ def _drive(incident_type: str, metrics: dict) -> dict:
                 tool_calls=response.tool_calls,
             )
         )
+        stop = False
         for call in response.tool_calls:
             calls.append(call.name)
             if call.name == "load_skill":
@@ -82,6 +83,7 @@ def _drive(incident_type: str, metrics: dict) -> dict:
             elif call.name == "record_diagnosis":
                 diagnosis_args = call.args
                 result = {"recorded": True}
+                stop = True
             else:
                 result = {"error": "unexpected"}
             messages.append(
@@ -92,6 +94,8 @@ def _drive(incident_type: str, metrics: dict) -> dict:
                     name=call.name,
                 )
             )
+        if stop:
+            break
 
     return {
         "calls": calls,
@@ -125,7 +129,6 @@ def test_mock_llm_follows_script_for_every_incident_type() -> None:
         assert result["loaded_skill"] == _EXPECTED_SKILL[incident_type]
         assert result["diagnosis_args"] is not None
         assert result["diagnosis_args"]["diagnosis"]
-        assert result["final_text"]
         assert str(_INCIDENT_ID) == result["diagnosis_args"]["incident_id"]
 
 

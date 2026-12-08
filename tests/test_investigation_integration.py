@@ -103,19 +103,22 @@ def test_investigation_records_events_and_diagnosis() -> None:
         assert result.finished is True
         assert result.steps >= 1
         assert result.diagnosis
+        assert result.outcome == "awaiting_approval"
 
         events = repo.list_events(incident.incident_id)
-        assert [event.event_type.value for event in events] == [
+        event_types = [event.event_type.value for event in events]
+        assert event_types[:4] == [
             "investigation_started",
             "skill_loaded",
             "metrics_read",
             "diagnosed",
-            "note",
         ]
+        assert "action_proposed" in event_types
+        assert "approval_requested" in event_types
 
         stored = repo.get_incident(incident.incident_id)
         assert stored is not None
-        assert stored.status == IncidentStatus.INVESTIGATING
+        assert stored.status == IncidentStatus.AWAITING_APPROVAL
         assert stored.diagnosis
     finally:
         _cleanup(server_id, incident, metric_days)

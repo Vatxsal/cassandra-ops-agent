@@ -48,6 +48,6 @@ def test_wrong_incident_id_is_rejected_before_db_access(monkeypatch) -> None:
 
 def test_unknown_tool_name_returns_error() -> None:
     registry = ToolRegistry(uuid.uuid4())
-    result = registry.execute(ToolCall(id="call_1", name="propose_action", args={}))
+    result = registry.execute(ToolCall(id="call_1", name="not_a_real_tool", args={}))
     assert "error" in result
     assert "unknown tool" in result["error"].lower()
