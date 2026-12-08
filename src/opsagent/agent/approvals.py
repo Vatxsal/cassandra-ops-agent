@@ -16,6 +16,10 @@ class ApprovalError(Exception):
     """Raised when an action cannot be approved or rejected."""
 
 
+class ActionNotFoundError(ApprovalError):
+    """Raised when the incident or action does not exist."""
+
+
 class PendingApproval(BaseModel):
     incident_id: UUID
     action_id: UUID
@@ -31,9 +35,11 @@ def _require_pending(incident_id: UUID, action_id: UUID) -> ActionRecord:
     try:
         action = repo.get_action(incident_id, action_id)
     except InvalidRequest as exc:
-        raise ApprovalError(f"action {action_id} not found on incident {incident_id}") from exc
+        raise ActionNotFoundError(
+            f"action {action_id} not found on incident {incident_id}"
+        ) from exc
     if action is None:
-        raise ApprovalError(f"action {action_id} not found on incident {incident_id}")
+        raise ActionNotFoundError(f"action {action_id} not found on incident {incident_id}")
     if action.status != ActionStatus.PENDING_APPROVAL:
         raise ApprovalError(f"action {action_id} is {action.status.value}, not pending_approval")
     return action

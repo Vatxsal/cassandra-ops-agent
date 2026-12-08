@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     max_actions_per_incident: int = 3
     max_agent_steps: int = 10
     skills_dir: str = "skills"
+    escalation_cooldown_minutes: int = 30
 
     # --- LLM ---
     llm_mode: Literal["mock", "vertex"] = "mock"
@@ -47,6 +48,9 @@ class Settings(BaseSettings):
     google_cloud_location: str = "us-central1"
 
     # --- API ---
+    api_host: str = "0.0.0.0"
+    api_port: int = 8000
+    api_key: str = ""
     api_cors_origins: str = "http://localhost:3000"
 
     @property

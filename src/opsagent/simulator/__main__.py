@@ -6,12 +6,11 @@ import argparse
 import logging
 import random
 import time
-from datetime import UTC, datetime
 
 from ..config import get_settings
-from ..db import repo
-from ..db.models import Fault, FaultCause, FaultType
+from ..db.models import FaultCause, FaultType
 from . import engine
+from .faults import clear_server_fault, inject_fault
 
 _LOG = logging.getLogger("opsagent.simulator")
 
@@ -41,11 +40,6 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _require_server(parser: argparse.ArgumentParser, server_id: str) -> None:
-    if repo.get_server(server_id) is None:
-        parser.error(f"unknown server id: {server_id} (run `... run` to seed servers)")
-
-
 def _run() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     settings = get_settings()
@@ -64,33 +58,21 @@ def _run() -> None:
 
 
 def _inject(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
-    _require_server(parser, args.server)
-    if not 0.0 <= args.severity <= 1.0:
-        parser.error("--severity must be between 0.0 and 1.0")
-
-    fault_type = FaultType(args.fault_type)
-    cause = FaultCause(args.cause) if args.cause is not None else FaultCause.DEFAULT
-    if fault_type != FaultType.HIGH_CPU:
-        cause = FaultCause.DEFAULT
-
-    repo.set_fault(
-        Fault(
-            server_id=args.server,
-            fault_type=fault_type,
-            cause=cause,
-            severity=args.severity,
-            started_at=datetime.now(UTC),
-        )
-    )
+    try:
+        fault = inject_fault(args.server, args.fault_type, args.cause, args.severity)
+    except ValueError as exc:
+        parser.error(str(exc))
     print(
-        f"injected {fault_type.value} fault (cause={cause.value}, "
-        f"severity={args.severity}) on {args.server}"
+        f"injected {fault.fault_type.value} fault (cause={fault.cause.value}, "
+        f"severity={fault.severity}) on {fault.server_id}"
     )
 
 
 def _clear(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
-    _require_server(parser, args.server)
-    repo.clear_fault(args.server)
+    try:
+        clear_server_fault(args.server)
+    except ValueError as exc:
+        parser.error(str(exc))
     print(f"cleared fault on {args.server}")
 
 
