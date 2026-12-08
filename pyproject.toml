@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opsagent"
+version = "0.1.0"
+description = "Agentic server-operations demo on Cassandra and GCP"
+requires-python = ">=3.11"
+dependencies = [
+  "cassandra-driver>=3.29",
+  "pydantic>=2.6",
+  "pydantic-settings>=2.2",
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.29",
+  "google-genai>=1.0",
+  "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "httpx>=0.27", "ruff>=0.4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not integration'"
+markers = ["integration: needs Cassandra running (docker compose up -d)"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
