@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Iterable
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -602,3 +603,27 @@ def get_action(incident_id: UUID, action_id: UUID) -> ActionRecord | None:
 def list_actions(incident_id: UUID) -> list[ActionRecord]:
     rows = get_session().execute(get_prepared(_SELECT_ACTIONS), (incident_id,))
     return [_action_from_row(row) for row in rows]
+
+
+# --- maintenance -----------------------------------------------------------
+
+_TRUNCATE_CQL: dict[str, str] = {
+    "faults": "TRUNCATE opsagent.faults",
+    "incidents_by_id": "TRUNCATE opsagent.incidents_by_id",
+    "open_incidents": "TRUNCATE opsagent.open_incidents",
+    "incidents_by_day": "TRUNCATE opsagent.incidents_by_day",
+    "incident_events": "TRUNCATE opsagent.incident_events",
+    "actions_by_incident": "TRUNCATE opsagent.actions_by_incident",
+    "metrics_by_server_day": "TRUNCATE opsagent.metrics_by_server_day",
+}
+
+
+def truncate_tables(tables: Iterable[str]) -> None:
+    """TRUNCATE the named allow-listed tables (never ``servers`` or the keyspace)."""
+    session = get_session()
+    for table in tables:
+        try:
+            statement = _TRUNCATE_CQL[table]
+        except KeyError as exc:
+            raise ValueError(f"table is not resetable: {table}") from exc
+        session.execute(statement)
