@@ -11,10 +11,13 @@ const ALLOWED_FIRST_SEGMENTS = new Set([
   "stats",
 ]);
 
-const OPS_API_URL = (process.env.OPS_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
-const OPS_API_KEY = process.env.OPS_API_KEY ?? "";
+const OPS_API_URL_FALLBACK = "http://localhost:8000";
 
 async function forward(request: NextRequest, method: "GET" | "POST"): Promise<NextResponse> {
+  // Read env per request so runtime configuration (Cloud Run / compose) is honoured.
+  const opsApiUrl = (process.env.OPS_API_URL ?? OPS_API_URL_FALLBACK).replace(/\/$/, "");
+  const opsApiKey = process.env.OPS_API_KEY ?? "";
+
   const segments = request.nextUrl.pathname
     .replace(/^\/api\/?/, "")
     .split("/")
@@ -24,10 +27,10 @@ async function forward(request: NextRequest, method: "GET" | "POST"): Promise<Ne
     return NextResponse.json({ detail: "Not found" }, { status: 404 });
   }
 
-  const url = `${OPS_API_URL}/api/${segments.join("/")}${request.nextUrl.search}`;
+  const url = `${opsApiUrl}/api/${segments.join("/")}${request.nextUrl.search}`;
   const headers: Record<string, string> = {};
-  if (OPS_API_KEY) {
-    headers["X-API-Key"] = OPS_API_KEY;
+  if (opsApiKey) {
+    headers["X-API-Key"] = opsApiKey;
   }
 
   let body: string | undefined;
