@@ -1,0 +1,16 @@
+.git
+.venv
+dashboard
+**/node_modules
+node_modules
+tests
+**/__pycache__
+__pycache__
+*.pyc
+.env
+.pytest_cache
+.ruff_cache
+**/*.egg-info
+*.egg-info
+.next
+dist

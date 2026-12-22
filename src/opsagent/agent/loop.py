@@ -111,6 +111,7 @@ def run_investigation(
                 role="assistant",
                 content=response.text or "",
                 tool_calls=response.tool_calls,
+                raw=response.raw,
             )
         )
 

@@ -17,5 +17,86 @@ services:
       retries: 20
       start_period: 60s
 
+  init:
+    image: ops-backend
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    command: ["python", "-m", "opsagent.db.init"]
+    environment:
+      CASSANDRA_HOSTS: cassandra
+      LLM_MODE: mock
+    depends_on:
+      cassandra:
+        condition: service_healthy
+    profiles: ["full"]
+
+  api:
+    image: ops-backend
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    command: ["python", "-m", "opsagent.api"]
+    ports:
+      - "8000:8000"
+    environment:
+      CASSANDRA_HOSTS: cassandra
+      LLM_MODE: mock
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    profiles: ["full"]
+
+  runner:
+    image: ops-backend
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    command: ["python", "-m", "opsagent.runner"]
+    environment:
+      CASSANDRA_HOSTS: cassandra
+      LLM_MODE: mock
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    profiles: ["full"]
+
+  worker:
+    image: ops-backend
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    command: ["python", "-m", "opsagent.agent", "worker"]
+    environment:
+      CASSANDRA_HOSTS: cassandra
+      LLM_MODE: mock
+      # Read from your local .env by compose; email stays off unless NOTIFY_ENABLED=true.
+      NOTIFY_ENABLED: ${NOTIFY_ENABLED:-false}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      NOTIFY_FROM: ${NOTIFY_FROM:-}
+      NOTIFY_TO: ${NOTIFY_TO:-}
+      DASHBOARD_URL: ${DASHBOARD_URL:-http://localhost:3000}
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    profiles: ["full"]
+
+  dashboard:
+    image: ops-dashboard
+    build:
+      context: ./dashboard
+    ports:
+      - "3000:8080"
+    environment:
+      OPS_API_URL: http://api:8000
+      OPS_API_KEY: ""
+    depends_on:
+      api:
+        condition: service_started
+    profiles: ["full"]
+
 volumes:
   cassandra_data:

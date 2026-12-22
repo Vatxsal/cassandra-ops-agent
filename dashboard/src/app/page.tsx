@@ -2,6 +2,7 @@
 
 import { EmptyState } from "@/components/EmptyState";
 import { PendingApprovalsBanner } from "@/components/PendingApprovalsBanner";
+import { QuickInject } from "@/components/QuickInject";
 import { RecentIncidentsTable } from "@/components/RecentIncidentsTable";
 import { ServerCard } from "@/components/ServerCard";
 import { Skeleton } from "@/components/Skeleton";
@@ -81,6 +82,8 @@ export default function OverviewPage() {
       {pending.data && pending.data.length > 0 ? (
         <PendingApprovalsBanner approvals={pending.data} />
       ) : null}
+
+      {serversData && serversData.length > 0 ? <QuickInject servers={serversData} /> : null}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Servers</h2>

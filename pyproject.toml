@@ -25,8 +25,11 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-m 'not integration'"
-markers = ["integration: needs Cassandra running (docker compose up -d)"]
+addopts = "-m 'not integration and not vertex'"
+markers = [
+  "integration: needs Cassandra running (docker compose up -d)",
+  "vertex: needs real GCP credentials",
+]
 
 [tool.ruff]
 line-length = 100

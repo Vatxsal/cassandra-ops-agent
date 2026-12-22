@@ -11,7 +11,6 @@ from cassandra.query import PreparedStatement
 
 from ..config import get_settings
 
-_CONNECT_TIMEOUT_SECONDS = 30.0
 _CONNECT_INTERVAL_SECONDS = 2.0
 
 _session: Session | None = None
@@ -38,8 +37,10 @@ def _build_cluster() -> Cluster:
 
 
 def _connect_with_retry(cluster: Cluster, keyspace: str | None) -> Session:
-    """Connect, retrying for up to 30s because Cassandra starts slowly."""
-    deadline = time.monotonic() + _CONNECT_TIMEOUT_SECONDS
+    """Connect, retrying for up to the configured timeout because Cassandra starts slowly."""
+    settings = get_settings()
+    timeout_seconds = settings.cassandra_connect_timeout_seconds
+    deadline = time.monotonic() + timeout_seconds
     last_error: Exception | None = None
     while True:
         try:
@@ -51,11 +52,10 @@ def _connect_with_retry(cluster: Cluster, keyspace: str | None) -> Session:
             time.sleep(_CONNECT_INTERVAL_SECONDS)
 
     cluster.shutdown()
-    settings = get_settings()
     raise RuntimeError(
         "Could not connect to Cassandra at "
         f"{settings.hosts}:{settings.cassandra_port} within "
-        f"{_CONNECT_TIMEOUT_SECONDS:.0f}s. Is Cassandra running "
+        f"{timeout_seconds:.0f}s. Is Cassandra running "
         "(`docker compose up -d`)?"
     ) from last_error
 

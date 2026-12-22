@@ -23,7 +23,10 @@ from ..db.models import (
     Incident,
     IncidentStatus,
 )
+from ..logging_setup import setup_logging
+from ..notify import notify_incident
 from ..runner import next_backoff
+from ..shutdown import install_signal_handlers
 from .llm import LLMClient
 from .loop import InvestigationResult, run_investigation
 from .remediation import execute_incident_action
@@ -90,6 +93,7 @@ def _escalate(incident: Incident, reason: str, summary: str) -> None:
         EventType.ESCALATED.value,
         {"reason": reason},
     )
+    notify_incident("escalated", incident, reason)
 
 
 def _agent_error(incident: Incident, exc: Exception) -> None:
@@ -183,17 +187,16 @@ def process_incident(
 
 def run_worker(stop_event: Event | None = None) -> None:
     """Poll open incidents forever until stopped or interrupted."""
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    setup_logging()
+    event = stop_event if stop_event is not None else Event()
+    install_signal_handlers(event)
+
     settings = get_settings()
     active: set[UUID] = set()
     backoff = _INITIAL_BACKOFF_SECONDS
 
     try:
-        while True:
-            if stop_event is not None and stop_event.is_set():
-                _LOG.info("worker stopped")
-                return
-
+        while not event.is_set():
             try:
                 incidents = repo.list_open_incidents()
             except _transient_errors as exc:
@@ -203,7 +206,8 @@ def run_worker(stop_event: Event | None = None) -> None:
                     exc,
                     backoff,
                 )
-                time.sleep(backoff)
+                if event.wait(backoff):
+                    break
                 backoff = next_backoff(backoff)
                 continue
 
@@ -225,10 +229,13 @@ def run_worker(stop_event: Event | None = None) -> None:
                     exc,
                     backoff,
                 )
-                time.sleep(backoff)
+                if event.wait(backoff):
+                    break
                 backoff = next_backoff(backoff)
                 continue
 
-            time.sleep(settings.agent_poll_seconds)
+            event.wait(settings.agent_poll_seconds)
     except KeyboardInterrupt:
-        _LOG.info("worker stopped")
+        event.set()
+
+    _LOG.info("worker stopped")

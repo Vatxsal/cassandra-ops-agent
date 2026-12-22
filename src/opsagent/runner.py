@@ -1,20 +1,22 @@
 """Combined runner: seed servers, then tick the simulator and detector forever.
 
-Run with ``python -m opsagent.runner``. Stop with Ctrl+C. Transient Cassandra
-errors are logged and retried with exponential backoff; they never stop the loop.
+Run with ``python -m opsagent.runner``. SIGTERM/SIGINT stop it cleanly after the
+current iteration. Transient Cassandra errors are retried with exponential backoff.
 """
 
 from __future__ import annotations
 
 import logging
 import random
-import time
+from threading import Event
 
 from cassandra import DriverException
 from cassandra.cluster import NoHostAvailable
 
 from .config import get_settings
 from .detector.runner import detect_once
+from .logging_setup import setup_logging
+from .shutdown import install_signal_handlers
 from .simulator import engine
 
 _LOG = logging.getLogger("opsagent.runner")
@@ -29,8 +31,11 @@ def next_backoff(current: float) -> float:
     return min(current * 2, _MAX_BACKOFF_SECONDS)
 
 
-def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+def main(stop_event: Event | None = None) -> None:
+    setup_logging()
+    event = stop_event if stop_event is not None else Event()
+    install_signal_handlers(event)
+
     settings = get_settings()
     rng = random.Random()
 
@@ -40,7 +45,7 @@ def main() -> None:
     tick_no = 0
     backoff = _INITIAL_BACKOFF_SECONDS
     try:
-        while True:
+        while not event.is_set():
             try:
                 samples = engine.tick(rng)
                 created = detect_once()
@@ -51,7 +56,8 @@ def main() -> None:
                     exc,
                     backoff,
                 )
-                time.sleep(backoff)
+                if event.wait(backoff):
+                    break
                 backoff = next_backoff(backoff)
                 continue
 
@@ -63,9 +69,11 @@ def main() -> None:
                 len(samples),
                 len(created),
             )
-            time.sleep(settings.sim_tick_seconds)
+            event.wait(settings.sim_tick_seconds)
     except KeyboardInterrupt:
-        _LOG.info("runner stopped after %d tick(s)", tick_no)
+        event.set()
+
+    _LOG.info("runner stopped after %d tick(s)", tick_no)
 
 
 if __name__ == "__main__":

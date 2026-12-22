@@ -10,7 +10,9 @@ from cassandra.util import datetime_from_uuid1
 
 from ..db import repo
 from ..db.models import Incident, IncidentStatus
+from ..logging_setup import setup_logging
 from .approvals import ApprovalError, approve_action, list_pending_approvals, reject_action
+from .llm import Message, ToolSpec, get_llm_client
 from .loop import run_investigation
 from .worker import run_worker
 
@@ -29,6 +31,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("worker", help="run the background worker")
     sub.add_parser("pending", help="list pending approvals")
+    sub.add_parser("llm-check", help="send a small request to the configured LLM")
 
     approve = sub.add_parser("approve", help="approve a pending action")
     approve.add_argument("--incident", type=UUID, required=True)
@@ -133,6 +136,50 @@ def _cmd_reject(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_llm_check() -> int:
+    tools = [
+        ToolSpec(
+            name="echo",
+            description="Echo the provided text back.",
+            parameters={
+                "type": "object",
+                "properties": {"text": {"type": "string"}},
+                "required": ["text"],
+                "additionalProperties": False,
+            },
+        )
+    ]
+    messages = [
+        Message(role="system", content="You are a test"),
+        Message(role="user", content="Call the echo tool with text=hello"),
+    ]
+
+    try:
+        client = get_llm_client()
+        response = client.generate(messages, tools)
+    except Exception as exc:  # noqa: BLE001 - CLI must show a short message
+        text = str(exc).strip()
+        summary = text.splitlines()[0] if text else type(exc).__name__
+        print(f"LLM check failed: {summary[:240]}")
+        return 1
+
+    print(f"Model: {getattr(client, 'model', 'mock')}")
+    print(f"Location: {getattr(client, 'location', '-')}")
+    if response.tool_calls:
+        call = response.tool_calls[0]
+        print(f"Tool call: {call.name}({json.dumps(call.args, default=str)})")
+    else:
+        print("Tool call: none")
+    usage = getattr(client, "last_usage", None)
+    if usage:
+        print(f"Tokens: input={usage.get('input')} output={usage.get('output')}")
+    else:
+        print("Tokens: n/a")
+    if response.text:
+        print(f"Text: {response.text[:200]}")
+    return 0
+
+
 def _cmd_show(args: argparse.Namespace) -> int:
     incident = repo.get_incident(args.incident)
     if incident is None:
@@ -156,6 +203,7 @@ def _cmd_show(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    setup_logging()
     args = _parse_args(argv)
     if args.command == "worker":
         run_worker()
@@ -168,6 +216,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_reject(args)
     if args.command == "show":
         return _cmd_show(args)
+    if args.command == "llm-check":
+        return _cmd_llm_check()
     return _cmd_investigate(args)
 
 

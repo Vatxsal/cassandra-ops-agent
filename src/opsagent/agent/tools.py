@@ -16,6 +16,7 @@ from ..db.models import (
     IncidentStatus,
     Server,
 )
+from ..notify import notify_incident
 from . import skills
 from .actions import ACTIONS
 from .llm import ToolCall, ToolSpec
@@ -374,6 +375,11 @@ class ToolRegistry:
             )
             repo.update_incident(self.incident_id, status=IncidentStatus.AWAITING_APPROVAL.value)
             self.paused = True
+            notify_incident(
+                "approval_needed",
+                incident,
+                f"{action_name} ({action_def.risk} risk): {reason}",
+            )
             return {
                 "status": "awaiting_approval",
                 "action_id": str(action.action_id),
@@ -497,5 +503,8 @@ class ToolRegistry:
             EventType.ESCALATED.value,
             {"reason": reason},
         )
+        incident = repo.get_incident(self.incident_id)
+        if incident is not None:
+            notify_incident("escalated", incident, reason)
         self.finished = True
         return {"status": "escalated", "reason": reason}

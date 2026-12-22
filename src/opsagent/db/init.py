@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from ..logging_setup import setup_logging
 from .session import open_session
 
 _SCHEMA_PATH = Path(__file__).resolve().parents[3] / "db" / "schema.cql"
@@ -28,6 +29,7 @@ def _split_statements(text: str) -> list[str]:
 
 
 def main() -> None:
+    setup_logging()
     statements = _split_statements(_SCHEMA_PATH.read_text(encoding="utf-8"))
     session = open_session(keyspace=None)
     try:

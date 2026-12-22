@@ -1,13 +1,24 @@
-"""LLM interface, message models and the deterministic offline MockLLM."""
+"""LLM interface, message models, MockLLM and the Vertex AI client."""
 
 from __future__ import annotations
 
 import json
-from typing import Literal, Protocol
+import logging
+import time
+from typing import Any, Literal, Protocol
 
+from google import genai
+from google.genai import errors as genai_errors
+from google.genai import types
 from pydantic import BaseModel, Field
 
 from ..config import get_settings
+
+_LOGGER = logging.getLogger("opsagent.agent.llm")
+
+
+class LLMError(Exception):
+    """Raised when the LLM call cannot produce a usable response."""
 
 
 class ToolCall(BaseModel):
@@ -28,11 +39,13 @@ class Message(BaseModel):
     tool_calls: list[ToolCall] = Field(default_factory=list)
     tool_call_id: str | None = None
     name: str | None = None
+    raw: Any | None = Field(default=None, exclude=True)
 
 
 class LLMResponse(BaseModel):
     text: str | None = None
     tool_calls: list[ToolCall] = Field(default_factory=list)
+    raw: Any | None = Field(default=None, exclude=True)
 
 
 class LLMClient(Protocol):
@@ -386,11 +399,279 @@ def _call(call_id: str, name: str, args: dict) -> LLMResponse:
     return LLMResponse(tool_calls=[ToolCall(id=call_id, name=name, args=args)])
 
 
+# --- Vertex AI (Gemini) implementation -------------------------------------
+
+_SCHEMA_KEYS = {
+    "type",
+    "description",
+    "properties",
+    "required",
+    "items",
+    "enum",
+    "format",
+    "nullable",
+    "minimum",
+    "maximum",
+    "min_items",
+    "max_items",
+    "min_length",
+    "max_length",
+    "pattern",
+    "title",
+    "default",
+}
+
+
+def _system_instruction(messages: list[Message]) -> str | None:
+    parts = [
+        message.content for message in messages if message.role == "system" and message.content
+    ]
+    return "\n\n".join(parts) if parts else None
+
+
+def _tool_response_part(message: Message) -> types.Part:
+    try:
+        parsed: Any = json.loads(message.content)
+    except (json.JSONDecodeError, TypeError):
+        parsed = {"raw": message.content}
+    return types.Part(
+        function_response=types.FunctionResponse(
+            name=message.name or "",
+            response={"result": parsed},
+        )
+    )
+
+
+def to_contents(messages: list[Message]) -> list[types.Content]:
+    """Convert our messages into Gemini contents (system excluded, tool results merged)."""
+    contents: list[types.Content] = []
+    tool_parts: list[types.Part] = []
+
+    def flush_tools() -> None:
+        nonlocal tool_parts
+        if tool_parts:
+            contents.append(types.Content(role="user", parts=tool_parts))
+            tool_parts = []
+
+    for message in messages:
+        if message.role == "system":
+            continue
+        if message.role == "tool":
+            tool_parts.append(_tool_response_part(message))
+            continue
+
+        flush_tools()
+        if message.role == "user":
+            contents.append(types.Content(role="user", parts=[types.Part(text=message.content)]))
+        elif message.role == "assistant":
+            if message.raw is not None:
+                contents.append(message.raw)
+                continue
+            parts: list[types.Part] = []
+            if message.content:
+                parts.append(types.Part(text=message.content))
+            for call in message.tool_calls:
+                parts.append(
+                    types.Part(function_call=types.FunctionCall(name=call.name, args=call.args))
+                )
+            if parts:
+                contents.append(types.Content(role="model", parts=parts))
+
+    flush_tools()
+    return contents
+
+
+def _json_schema_to_schema(schema: dict) -> types.Schema:
+    data = {key: value for key, value in schema.items() if key in _SCHEMA_KEYS}
+    properties = data.get("properties")
+    if isinstance(properties, dict):
+        data["properties"] = {
+            name: _json_schema_to_schema(value)
+            for name, value in properties.items()
+            if isinstance(value, dict)
+        }
+    items = data.get("items")
+    if isinstance(items, dict):
+        data["items"] = _json_schema_to_schema(items)
+    return types.Schema(**data)
+
+
+def _function_declaration(spec: ToolSpec) -> types.FunctionDeclaration:
+    fields = getattr(types.FunctionDeclaration, "model_fields", {})
+    if "parameters_json_schema" in fields:
+        return types.FunctionDeclaration(
+            name=spec.name,
+            description=spec.description,
+            parameters_json_schema=spec.parameters,
+        )
+    return types.FunctionDeclaration(
+        name=spec.name,
+        description=spec.description,
+        parameters=_json_schema_to_schema(spec.parameters),
+    )
+
+
+def _tool_config(tools: list[ToolSpec]) -> list[types.Tool] | None:
+    if not tools:
+        return None
+    declarations = [_function_declaration(spec) for spec in tools]
+    return [types.Tool(function_declarations=declarations)]
+
+
+def _is_transient_error(exc: BaseException) -> bool:
+    code = getattr(exc, "code", None)
+    if code in (429, 500, 503):
+        return True
+    status = getattr(exc, "status", None)
+    return status in (
+        "RESOURCE_EXHAUSTED",
+        "INTERNAL",
+        "UNAVAILABLE",
+        "DEADLINE_EXCEEDED",
+    )
+
+
+def _is_timeout_error(exc: BaseException) -> bool:
+    return isinstance(exc, TimeoutError) or "timeout" in type(exc).__name__.lower()
+
+
+def _short_error(exc: BaseException) -> str:
+    message = getattr(exc, "message", None) or str(exc)
+    first_line = message.strip().splitlines()[0] if message.strip() else ""
+    return first_line[:200] or type(exc).__name__
+
+
+def _parse_response(response: types.GenerateContentResponse) -> LLMResponse:
+    candidates = getattr(response, "candidates", None) or []
+    if not candidates:
+        raise LLMError("empty or blocked response")
+    content = getattr(candidates[0], "content", None)
+    parts = getattr(content, "parts", None) if content is not None else None
+    if not parts:
+        raise LLMError("empty or blocked response")
+
+    texts: list[str] = []
+    tool_calls: list[ToolCall] = []
+    for part in parts:
+        function_call = getattr(part, "function_call", None)
+        if function_call is not None:
+            args = dict(getattr(function_call, "args", None) or {})
+            tool_calls.append(
+                ToolCall(
+                    id=f"call_{len(tool_calls) + 1}",
+                    name=getattr(function_call, "name", None) or "",
+                    args=args,
+                )
+            )
+            continue
+        if getattr(part, "thought", False):
+            continue
+        text = getattr(part, "text", None)
+        if text:
+            texts.append(text)
+
+    text_value = "\n".join(texts) if texts else None
+    if not text_value and not tool_calls:
+        raise LLMError("empty or blocked response")
+    return LLMResponse(text=text_value, tool_calls=tool_calls, raw=content)
+
+
+class VertexLLM:
+    """Gemini on Vertex AI behind the LLMClient interface (ADC authentication)."""
+
+    def __init__(self, client: genai.Client | None = None, model: str | None = None) -> None:
+        settings = get_settings()
+        self.model = model or settings.gemini_model
+        self.location = settings.google_cloud_location
+        self._timeout_ms = int(settings.llm_timeout_seconds * 1000)
+        self._max_retries = settings.llm_max_retries
+        self.last_usage: dict[str, int | None] | None = None
+
+        if not self.model:
+            raise ValueError("GEMINI_MODEL must be set for LLM_MODE=vertex")
+        if client is None:
+            if not settings.google_cloud_project:
+                raise ValueError("GOOGLE_CLOUD_PROJECT must be set for LLM_MODE=vertex")
+            client = genai.Client(
+                vertexai=True,
+                project=settings.google_cloud_project,
+                location=self.location,
+                http_options=types.HttpOptions(timeout=self._timeout_ms),
+            )
+        self._client = client
+
+    def generate(self, messages: list[Message], tools: list[ToolSpec]) -> LLMResponse:
+        contents = to_contents(messages)
+        config = types.GenerateContentConfig(
+            system_instruction=_system_instruction(messages),
+            tools=_tool_config(tools),
+            temperature=0.2,
+            automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+        )
+
+        started = time.perf_counter()
+        response = self._generate_with_retry(contents, config)
+        latency_ms = (time.perf_counter() - started) * 1000
+        parsed = _parse_response(response)
+
+        usage = getattr(response, "usage_metadata", None)
+        input_tokens = getattr(usage, "prompt_token_count", None) if usage else None
+        output_tokens = getattr(usage, "candidates_token_count", None) if usage else None
+        self.last_usage = {"input": input_tokens, "output": output_tokens}
+        _LOGGER.info(
+            "vertex llm: model=%s input_tokens=%s output_tokens=%s latency_ms=%.0f tool_calls=%d",
+            self.model,
+            input_tokens,
+            output_tokens,
+            latency_ms,
+            len(parsed.tool_calls),
+        )
+        return parsed
+
+    def _generate_with_retry(
+        self,
+        contents: list[types.Content],
+        config: types.GenerateContentConfig,
+    ) -> types.GenerateContentResponse:
+        delay = 1.0
+        retries = 0
+        while True:
+            try:
+                return self._client.models.generate_content(
+                    model=self.model,
+                    contents=contents,
+                    config=config,
+                )
+            except genai_errors.APIError as exc:
+                if retries >= self._max_retries or not _is_transient_error(exc):
+                    raise LLMError(_short_error(exc)) from exc
+                _LOGGER.warning(
+                    "vertex llm transient error (%s); retry %d/%d in %.0fs",
+                    getattr(exc, "code", None),
+                    retries + 1,
+                    self._max_retries,
+                    delay,
+                )
+            except Exception as exc:
+                if retries >= self._max_retries or not _is_timeout_error(exc):
+                    raise LLMError(_short_error(exc)) from exc
+                _LOGGER.warning(
+                    "vertex llm timeout (%s); retry %d/%d in %.0fs",
+                    type(exc).__name__,
+                    retries + 1,
+                    self._max_retries,
+                    delay,
+                )
+            time.sleep(delay)
+            delay *= 2
+            retries += 1
+
+
 def get_llm_client() -> LLMClient:
     """Return the configured LLM client."""
     mode = get_settings().llm_mode
     if mode == "mock":
         return MockLLM()
     if mode == "vertex":
-        raise NotImplementedError("Vertex mode is implemented in Task 7")
+        return VertexLLM()
     raise ValueError(f"unknown LLM_MODE: {mode!r}")

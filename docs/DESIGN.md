@@ -150,3 +150,6 @@ Cassandra on a GCE VM (internal IP). Cloud Run services: `api`, `dashboard`, `wo
 
 ## 14. Conventions
 Small modules, type hints, Pydantic models for all data crossing module boundaries, structured logging (`logging` module, JSON-friendly messages), unit tests for pure logic (detector rules, policy, skill loader), integration tests (`@pytest.mark.integration`) for Cassandra. Test data uses server ids starting with `test-` and cleans up after itself.
+
+## 15. Notifications
+Optional email (stdlib `smtplib`, STARTTLS, works with a Gmail app password), off unless `NOTIFY_ENABLED=true`. Module `src/opsagent/notify.py`; no new event types and no database access. One email is sent when (a) the agent requests human approval and (b) an incident is escalated (by the agent, a rejection, a stale run or an agent error). Each mail names the server, type, severity, diagnosis, the reason and a dashboard link (`DASHBOARD_URL`). Sending never raises: failures are logged without the password and incident handling continues. Settings: `NOTIFY_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_TIMEOUT_SECONDS`, `NOTIFY_FROM`, `NOTIFY_TO` (comma separated), `DASHBOARD_URL`. Tests never send mail (`tests/conftest.py` forces it off).

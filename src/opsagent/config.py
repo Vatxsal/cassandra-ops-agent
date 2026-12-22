@@ -6,6 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
@@ -19,6 +20,7 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
+        populate_by_name=True,
     )
 
     # --- Cassandra ---
@@ -27,11 +29,12 @@ class Settings(BaseSettings):
     cassandra_keyspace: str = "opsagent"
     cassandra_username: str = ""
     cassandra_password: str = ""
+    cassandra_connect_timeout_seconds: float = 30.0
 
     # --- Simulator ---
     sim_tick_seconds: float = 5.0
     sim_random_faults: bool = True
-    sim_fault_prob: float = 0.02
+    sim_fault_prob: float = 0.03
 
     # --- Agent ---
     agent_poll_seconds: float = 5.0
@@ -45,11 +48,30 @@ class Settings(BaseSettings):
     llm_mode: Literal["mock", "vertex"] = "mock"
     gemini_model: str = ""
     google_cloud_project: str = ""
-    google_cloud_location: str = "us-central1"
+    google_cloud_location: str = "global"
+    llm_timeout_seconds: float = 60.0
+    llm_max_retries: int = 3
+
+    # --- Logging ---
+    log_format: Literal["text", "json"] = "text"
+
+    # --- Notifications (email over SMTP, e.g. a Gmail app password) ---
+    notify_enabled: bool = False
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_timeout_seconds: float = 10.0
+    notify_from: str = ""
+    notify_to: str = ""
+    dashboard_url: str = "http://localhost:3000"
 
     # --- API ---
     api_host: str = "0.0.0.0"
-    api_port: int = 8000
+    api_port: int = Field(
+        default=8000,
+        validation_alias=AliasChoices("API_PORT", "PORT"),
+    )
     api_key: str = ""
     api_cors_origins: str = "http://localhost:3000"
 
@@ -57,6 +79,11 @@ class Settings(BaseSettings):
     def hosts(self) -> list[str]:
         """Cassandra contact points parsed from the comma-separated list."""
         return [host.strip() for host in self.cassandra_hosts.split(",") if host.strip()]
+
+    @property
+    def notify_recipients(self) -> list[str]:
+        """Email recipients parsed from the comma-separated list."""
+        return [addr.strip() for addr in self.notify_to.split(",") if addr.strip()]
 
     @property
     def cors_origins(self) -> list[str]:

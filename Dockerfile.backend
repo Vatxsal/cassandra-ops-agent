@@ -1,0 +1,26 @@
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    LOG_FORMAT=json \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+
+# Editable install on purpose: skills/ and db/schema.cql are resolved relative to
+# the project root that contains pyproject.toml, so the source must stay in /app.
+COPY pyproject.toml ./
+COPY src ./src
+COPY skills ./skills
+COPY db ./db
+
+RUN pip install --no-cache-dir -e .
+
+RUN groupadd --gid 10001 appuser \
+    && useradd --uid 10001 --gid 10001 --create-home appuser \
+    && chown -R appuser:appuser /app
+USER appuser
+
+EXPOSE 8000
+
+CMD ["python", "-m", "opsagent.api"]

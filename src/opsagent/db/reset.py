@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 
+from ..logging_setup import setup_logging
 from . import repo
 
 _RESET_TABLES = (
@@ -32,6 +33,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    setup_logging()
     args = _parse_args(argv)
     tables = list(_RESET_TABLES)
     if args.all:
