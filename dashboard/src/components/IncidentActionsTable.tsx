@@ -1,3 +1,5 @@
+import { Wrench } from "lucide-react";
+
 import { timeAgo } from "@/lib/format";
 import type { Action } from "@/lib/types";
 
@@ -7,47 +9,49 @@ import { RiskBadge } from "./RiskBadge";
 
 export function IncidentActionsTable({ actions }: { actions: Action[] }) {
   if (actions.length === 0) {
-    return <EmptyState message="No actions yet." />;
+    return <EmptyState icon={Wrench} message="No actions yet" hint="The agent has not proposed a fix." />;
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-800">
-      <table className="min-w-full divide-y divide-slate-800 text-sm">
-        <thead className="bg-slate-900/60 text-xs uppercase tracking-wide text-slate-400">
+    <div className="surface overflow-hidden">
+      <div className="overflow-x-auto">
+      <table className="min-w-full text-sm">
+        <thead className="border-b border-white/[0.06]">
           <tr>
-            <th className="px-3 py-2 text-left font-medium">Action</th>
-            <th className="px-3 py-2 text-left font-medium">Risk</th>
-            <th className="px-3 py-2 text-left font-medium">Status</th>
-            <th className="px-3 py-2 text-left font-medium">Approved by</th>
-            <th className="px-3 py-2 text-left font-medium">Result</th>
-            <th className="px-3 py-2 text-left font-medium">Time</th>
+            <th className="eyebrow px-4 py-3 text-left font-semibold">Action</th>
+            <th className="eyebrow px-4 py-3 text-left font-semibold">Risk</th>
+            <th className="eyebrow px-4 py-3 text-left font-semibold">Status</th>
+            <th className="eyebrow px-4 py-3 text-left font-semibold">Approved by</th>
+            <th className="eyebrow px-4 py-3 text-left font-semibold">Result</th>
+            <th className="eyebrow px-4 py-3 text-left font-semibold">Time</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-800">
+        <tbody className="divide-y divide-white/[0.05]">
           {actions.map((action) => (
-            <tr key={action.action_id} className="hover:bg-slate-900/40">
-              <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-200">
+            <tr key={action.action_id} className="transition hover:bg-white/[0.035]">
+              <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-zinc-100">
                 {action.action_name}
               </td>
-              <td className="px-3 py-2">
+              <td className="px-4 py-3">
                 <RiskBadge risk={action.risk} />
               </td>
-              <td className="px-3 py-2">
+              <td className="px-4 py-3">
                 <ActionStatusBadge status={action.status} />
               </td>
-              <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-300">
+              <td className="whitespace-nowrap px-4 py-3 text-xs text-zinc-300">
                 {action.approved_by ?? "-"}
               </td>
-              <td className="max-w-[24rem] px-3 py-2 text-xs text-slate-400">
+              <td className="max-w-[24rem] px-4 py-3 text-xs text-zinc-400">
                 {action.result ?? "-"}
               </td>
-              <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-400">
+              <td className="whitespace-nowrap px-4 py-3 text-xs text-zinc-400">
                 {timeAgo(action.updated_at)}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

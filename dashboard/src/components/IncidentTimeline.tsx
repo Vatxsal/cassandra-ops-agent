@@ -21,35 +21,35 @@ type ActorStyle = {
 const ACTOR_STYLES: Record<string, ActorStyle> = {
   detector: {
     icon: AlertTriangle,
-    iconClass: "text-slate-300",
-    ringClass: "bg-slate-500/20 ring-slate-500/40",
+    iconClass: "text-zinc-300",
+    ringClass: "bg-zinc-400/10 ring-zinc-400/30",
   },
   agent: {
     icon: Bot,
     iconClass: "text-sky-300",
-    ringClass: "bg-sky-500/20 ring-sky-500/40",
+    ringClass: "bg-sky-400/10 ring-sky-400/30",
   },
   human: {
     icon: User,
     iconClass: "text-amber-300",
-    ringClass: "bg-amber-500/20 ring-amber-500/40",
+    ringClass: "bg-amber-400/10 ring-amber-400/30",
   },
   remediator: {
     icon: Wrench,
     iconClass: "text-violet-300",
-    ringClass: "bg-violet-500/20 ring-violet-500/40",
+    ringClass: "bg-violet-400/10 ring-violet-400/30",
   },
   system: {
     icon: Settings,
-    iconClass: "text-zinc-300",
-    ringClass: "bg-zinc-500/20 ring-zinc-500/40",
+    iconClass: "text-zinc-400",
+    ringClass: "bg-zinc-400/10 ring-zinc-400/20",
   },
 };
 
 const DEFAULT_STYLE: ActorStyle = {
   icon: Circle,
-  iconClass: "text-slate-400",
-  ringClass: "bg-slate-500/20 ring-slate-500/40",
+  iconClass: "text-zinc-400",
+  ringClass: "bg-zinc-400/10 ring-zinc-400/20",
 };
 
 const EVENT_LABELS: Record<string, string> = {
@@ -108,26 +108,26 @@ export function IncidentTimeline({ events }: { events: IncidentEvent[] }) {
               >
                 <Icon className="h-3.5 w-3.5" />
               </span>
-              {!isLast ? <span className="my-1 w-px flex-1 bg-slate-800" /> : null}
+              {!isLast ? <span className="my-1 w-px flex-1 bg-white/10" /> : null}
             </div>
-            <div className="flex-1 pb-4">
+            <div className="flex-1 pb-5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-medium text-slate-200">
+                <span className="text-sm font-medium text-zinc-100">
                   {EVENT_LABELS[event.event_type] ?? humanize(event.event_type)}
                 </span>
-                <span className="text-xs text-slate-500">{formatTime(event.ts)}</span>
-                <span className="rounded-full bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-slate-400">
+                <span className="text-xs text-zinc-500">{formatTime(event.ts)}</span>
+                <span className="rounded-full bg-white/[0.06] px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-zinc-400">
                   {event.actor}
                 </span>
               </div>
               {subtitle ? (
-                <p className="mt-1 text-xs text-slate-400">{subtitle}</p>
+                <p className="mt-1 text-xs text-zinc-400 [overflow-wrap:anywhere]">{subtitle}</p>
               ) : null}
               <details className="mt-1">
-                <summary className="cursor-pointer text-xs text-slate-500 hover:text-slate-300">
+                <summary className="cursor-pointer text-xs text-zinc-500 hover:text-zinc-300">
                   details
                 </summary>
-                <pre className="mt-1 overflow-x-auto rounded bg-slate-950 p-2 text-[11px] text-slate-400">
+                <pre className="mt-1 overflow-x-auto rounded-lg bg-black/40 p-2 font-mono text-[11px] text-zinc-400">
                   {JSON.stringify(event.payload, null, 2)}
                 </pre>
               </details>

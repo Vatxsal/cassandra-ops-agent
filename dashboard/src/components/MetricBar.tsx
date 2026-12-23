@@ -12,21 +12,32 @@ type MetricBarProps = {
 
 export function MetricBar({ label, value }: MetricBarProps) {
   const clamped = Math.min(100, Math.max(0, value));
-  const tone =
-    value >= DANGER_THRESHOLD
-      ? "bg-red-500"
-      : value >= WARN_THRESHOLD
-        ? "bg-amber-500"
-        : "bg-emerald-500";
+  const hot = value >= DANGER_THRESHOLD;
+  const warm = value >= WARN_THRESHOLD;
 
   return (
-    <div>
-      <div className="flex items-center justify-between text-xs text-slate-400">
-        <span>{label}</span>
-        <span className="tabular-nums text-slate-300">{formatPct(clamped)}</span>
+    <div className="min-w-0">
+      <div className="eyebrow">{label}</div>
+      <div
+        className={clsx(
+          "mt-1 text-lg font-semibold tabular-nums leading-none",
+          hot ? "text-red-300" : warm ? "text-amber-300" : "text-zinc-100",
+        )}
+      >
+        {formatPct(clamped)}
       </div>
-      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-        <div className={clsx("h-full rounded-full", tone)} style={{ width: `${clamped}%` }} />
+      <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/[0.07]">
+        <div
+          className={clsx(
+            "h-full rounded-full transition-all duration-700",
+            hot
+              ? "bg-gradient-to-r from-red-500 to-rose-400"
+              : warm
+                ? "bg-gradient-to-r from-amber-500 to-yellow-300"
+                : "bg-gradient-to-r from-emerald-500 to-cyan-300",
+          )}
+          style={{ width: `${clamped}%` }}
+        />
       </div>
     </div>
   );

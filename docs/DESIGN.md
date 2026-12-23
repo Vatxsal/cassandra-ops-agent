@@ -145,6 +145,9 @@ Frontmatter: `name` (lowercase letters/digits/single hyphens, equals folder name
 ## 12. Dashboard (`dashboard/`, Next.js App Router + TS + Tailwind + Recharts)
 Polls the API every 3 seconds (no websockets). Pages: Overview (server grid with status colors and CPU sparkline, counters of open/resolved incidents, recent incidents), Incident detail (summary, diagnosis, event timeline with actor icons, actions table with Approve/Reject buttons for `pending_approval`), Simulator panel (inject/clear buttons per server, essential for live demos).
 
+### 12.1 Visual design (2026 refresh)
+Dark-first, no new dependencies (Tailwind, lucide-react, Recharts only). A fixed left sidebar (top bar on small screens) replaces the old top bar. Cards share one restrained-glass `surface` style defined in `globals.css` (with `btn`, `field` and `eyebrow` helpers). Overview is a bento grid: fleet-health ring, KPI tiles, an "Agent activity" tile that surfaces what the agent just did, then the pending-approvals banner, collapsible demo controls (state kept in localStorage), server cards with area sparklines and an All/Prod/Staging/Needs-attention filter, and recent incidents. Incident detail shows a lifecycle stepper (the approval step only when an approval was involved) and keeps the timeline in a sticky side column. Motion respects `prefers-reduced-motion`. Behaviour, API calls and the 3-second polling are unchanged.
+
 ## 13. Deployment (decide details in the deployment task)
 Cassandra on a GCE VM (internal IP). Cloud Run services: `api`, `dashboard`, `worker` (simulator + detector + agent worker in one container, min-instances=1, CPU always allocated, tiny HTTP health endpoint). Secrets in Secret Manager, images in Artifact Registry, CI/CD with Cloud Build. Logs to Cloud Logging.
 

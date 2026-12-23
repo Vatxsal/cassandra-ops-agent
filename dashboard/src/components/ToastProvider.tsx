@@ -1,6 +1,7 @@
 "use client";
 
 import clsx from "clsx";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -45,14 +46,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((toast) => (
           <div
             key={toast.id}
+            role="status"
             className={clsx(
-              "pointer-events-auto rounded-lg border px-4 py-3 text-sm shadow-lg backdrop-blur",
+              "pointer-events-auto flex animate-slide-in items-start gap-2.5 rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur-xl",
               toast.kind === "success"
-                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-                : "border-red-500/40 bg-red-500/10 text-red-200",
+                ? "border-emerald-400/30 bg-emerald-950/70 text-emerald-100"
+                : "border-rose-400/30 bg-rose-950/70 text-rose-100",
             )}
           >
-            {toast.message}
+            {toast.kind === "success" ? (
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+            ) : (
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+            )}
+            <span>{toast.message}</span>
           </div>
         ))}
       </div>

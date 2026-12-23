@@ -9,5 +9,9 @@ const TONES: Record<string, BadgeTone> = {
 };
 
 export function SeverityBadge({ severity }: { severity: string }) {
-  return <Badge tone={TONES[severity] ?? "slate"}>{humanize(severity)}</Badge>;
+  return (
+    <Badge tone={TONES[severity] ?? "slate"} dot>
+      {humanize(severity)}
+    </Badge>
+  );
 }

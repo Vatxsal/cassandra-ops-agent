@@ -1,6 +1,15 @@
 "use client";
 
-import { Line, LineChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 import { formatTime } from "@/lib/format";
 import { useMetrics } from "@/lib/hooks";
@@ -31,10 +40,10 @@ export function IncidentMetricsChart({ serverId, events }: IncidentMetricsChartP
 
   if (data.length === 0) {
     return (
-      <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-        <h2 className="text-sm font-semibold text-slate-200">Metrics</h2>
-        <p className="mt-3 text-sm text-slate-400">No metrics in the last 30 minutes.</p>
-        <p className="mt-2 text-xs text-slate-500">
+      <section className="surface p-5">
+        <h2 className="text-sm font-semibold text-zinc-100">Metrics</h2>
+        <p className="mt-3 text-sm text-zinc-400">No metrics in the last 30 minutes.</p>
+        <p className="mt-2 text-xs text-zinc-500">
           CPU/memory/disk of {serverId}, last 30 minutes
         </p>
       </section>
@@ -49,10 +58,10 @@ export function IncidentMetricsChart({ serverId, events }: IncidentMetricsChartP
     .map((event) => new Date(event.ts).getTime());
 
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+    <section className="surface p-5">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-slate-200">Metrics</h2>
-        <div className="flex items-center gap-3 text-[11px] text-slate-400">
+        <h2 className="text-sm font-semibold text-zinc-100">Metrics</h2>
+        <div className="flex items-center gap-3 text-[11px] text-zinc-400">
           <span className="inline-flex items-center gap-1">
             <span className="h-2 w-2 rounded-full bg-sky-400" />
             CPU
@@ -71,18 +80,30 @@ export function IncidentMetricsChart({ serverId, events }: IncidentMetricsChartP
       <div className="h-[280px] w-full">
         <ResponsiveContainer width="100%" height={280}>
           <LineChart data={data} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
+            <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.06)" />
+            <Tooltip
+              contentStyle={{
+                background: "rgba(9,9,11,0.92)",
+                border: "1px solid rgba(255,255,255,0.1)",
+                borderRadius: 12,
+                fontSize: 12,
+              }}
+              labelStyle={{ color: "#a1a1aa" }}
+              labelFormatter={(value) => formatTime(new Date(Number(value)).toISOString())}
+              formatter={(value, name) => [`${Number(value).toFixed(1)}%`, String(name)]}
+            />
             <XAxis
               dataKey="t"
               type="number"
               domain={["dataMin", "dataMax"]}
-              stroke="#475569"
-              tick={{ fill: "#94a3b8", fontSize: 10 }}
+              stroke="rgba(255,255,255,0.12)"
+              tick={{ fill: "#71717a", fontSize: 10 }}
               tickFormatter={(value: number) => formatTime(new Date(value).toISOString())}
             />
             <YAxis
               domain={[0, 100]}
-              stroke="#475569"
-              tick={{ fill: "#94a3b8", fontSize: 10 }}
+              stroke="rgba(255,255,255,0.12)"
+              tick={{ fill: "#71717a", fontSize: 10 }}
               width={32}
             />
             <ReferenceLine
@@ -127,24 +148,27 @@ export function IncidentMetricsChart({ serverId, events }: IncidentMetricsChartP
             <Line
               type="monotone"
               dataKey="cpu_pct"
+              name="CPU"
               stroke="#38bdf8"
-              strokeWidth={1.5}
+              strokeWidth={2}
               dot={false}
               isAnimationActive={false}
             />
             <Line
               type="monotone"
               dataKey="mem_pct"
+              name="Memory"
               stroke="#a78bfa"
-              strokeWidth={1.5}
+              strokeWidth={2}
               dot={false}
               isAnimationActive={false}
             />
             <Line
               type="monotone"
               dataKey="disk_pct"
+              name="Disk"
               stroke="#f59e0b"
-              strokeWidth={1.5}
+              strokeWidth={2}
               dot={false}
               isAnimationActive={false}
             />
@@ -152,7 +176,7 @@ export function IncidentMetricsChart({ serverId, events }: IncidentMetricsChartP
         </ResponsiveContainer>
       </div>
 
-      <p className="mt-2 text-xs text-slate-500">
+      <p className="mt-2 text-xs text-zinc-500">
         CPU/memory/disk of {serverId}, last 30 minutes
       </p>
     </section>

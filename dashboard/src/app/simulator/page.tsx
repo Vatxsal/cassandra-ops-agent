@@ -5,6 +5,7 @@ import { mutate } from "swr";
 
 import { ActiveFaultsTable } from "@/components/ActiveFaultsTable";
 import { CustomFaultForm, type InjectPayload } from "@/components/CustomFaultForm";
+import { PageHeader, SectionHeader } from "@/components/PageHeader";
 import { ScenarioCard } from "@/components/ScenarioCard";
 import { useToast } from "@/components/ToastProvider";
 import { apiPost } from "@/lib/api";
@@ -111,18 +112,16 @@ export default function SimulatorPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-xl font-semibold">Simulator</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Inject faults into the simulated fleet to watch the agent react. Fixes are
-          simulated.
-        </p>
-      </div>
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        eyebrow="Simulator"
+        title="Break things on purpose"
+        description="Inject faults into the simulated fleet and watch the agent react. Every fix is simulated; no real server is touched."
+      />
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Scenarios</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <section className="flex flex-col gap-4">
+        <SectionHeader title="Scenarios" hint="One click each. Some are fixed automatically, some wait for your approval." />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {SCENARIOS.map((scenario) => (
             <ScenarioCard
               key={scenario.title}
@@ -130,6 +129,7 @@ export default function SimulatorPage() {
               description={scenario.description}
               serverId={scenario.server_id}
               faultType={scenario.fault_type}
+              cause={scenario.cause}
               running={busy === scenario.title}
               disabled={disabled}
               onRun={() => {
@@ -152,8 +152,8 @@ export default function SimulatorPage() {
         }}
       />
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Active faults</h2>
+      <section className="flex flex-col gap-4">
+        <SectionHeader title="Active faults" hint="Faults currently injected. Clear one to heal the server by hand." />
         <ActiveFaultsTable
           faults={faults.data ?? []}
           busyServer={clearingServer}
