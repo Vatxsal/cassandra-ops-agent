@@ -9,6 +9,7 @@ const ALLOWED_FIRST_SEGMENTS = new Set([
   "approvals",
   "simulator",
   "stats",
+  "notifications",
 ]);
 
 const OPS_API_URL_FALLBACK = "http://localhost:8000";

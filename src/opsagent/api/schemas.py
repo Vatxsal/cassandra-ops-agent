@@ -133,6 +133,19 @@ class ClearIn(BaseModel):
     server_id: str
 
 
+class DigestToggleIn(BaseModel):
+    enabled: bool
+
+
+class NotificationStatusOut(BaseModel):
+    email_ready: bool
+    problem: str | None
+    digest_enabled: bool
+    interval_seconds: float
+    last_sent_at: datetime | None
+    last_error: str | None
+
+
 def _uuid_time(value: UUID) -> datetime:
     stamp = datetime_from_uuid1(value)
     if stamp.tzinfo is None:

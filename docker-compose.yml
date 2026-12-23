@@ -1,3 +1,15 @@
+x-notify-env: &notify-env
+  # Read from your local .env by compose; email stays off unless NOTIFY_ENABLED=true.
+  NOTIFY_ENABLED: ${NOTIFY_ENABLED:-false}
+  SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  NOTIFY_FROM: ${NOTIFY_FROM:-}
+  NOTIFY_TO: ${NOTIFY_TO:-}
+  DASHBOARD_URL: ${DASHBOARD_URL:-http://localhost:3000}
+  DIGEST_INTERVAL_SECONDS: ${DIGEST_INTERVAL_SECONDS:-60}
+
 services:
   cassandra:
     image: cassandra:5.0
@@ -42,6 +54,7 @@ services:
     environment:
       CASSANDRA_HOSTS: cassandra
       LLM_MODE: mock
+      <<: *notify-env
     depends_on:
       init:
         condition: service_completed_successfully
@@ -70,15 +83,7 @@ services:
     environment:
       CASSANDRA_HOSTS: cassandra
       LLM_MODE: mock
-      # Read from your local .env by compose; email stays off unless NOTIFY_ENABLED=true.
-      NOTIFY_ENABLED: ${NOTIFY_ENABLED:-false}
-      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USERNAME: ${SMTP_USERNAME:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      NOTIFY_FROM: ${NOTIFY_FROM:-}
-      NOTIFY_TO: ${NOTIFY_TO:-}
-      DASHBOARD_URL: ${DASHBOARD_URL:-http://localhost:3000}
+      <<: *notify-env
     depends_on:
       init:
         condition: service_completed_successfully

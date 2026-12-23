@@ -105,3 +105,12 @@ export type Stats = {
   incidents: IncidentCounts;
   avg_resolution_seconds: number | null;
 };
+
+export type NotificationStatus = {
+  email_ready: boolean;
+  problem: string | null;
+  digest_enabled: boolean;
+  interval_seconds: number;
+  last_sent_at: string | null;
+  last_error: string | null;
+};

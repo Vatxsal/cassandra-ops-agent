@@ -65,6 +65,7 @@ class Settings(BaseSettings):
     notify_from: str = ""
     notify_to: str = ""
     dashboard_url: str = "http://localhost:3000"
+    digest_interval_seconds: float = Field(default=60.0, ge=10.0)
 
     # --- API ---
     api_host: str = "0.0.0.0"

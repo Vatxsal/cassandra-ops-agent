@@ -1,5 +1,6 @@
 "use client";
 
+import { EmailAlerts } from "@/components/EmailAlerts";
 import { EmptyState } from "@/components/EmptyState";
 import { PendingApprovalsBanner } from "@/components/PendingApprovalsBanner";
 import { QuickInject } from "@/components/QuickInject";
@@ -84,6 +85,8 @@ export default function OverviewPage() {
       ) : null}
 
       {serversData && serversData.length > 0 ? <QuickInject servers={serversData} /> : null}
+
+      <EmailAlerts />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Servers</h2>
