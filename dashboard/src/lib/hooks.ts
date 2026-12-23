@@ -9,6 +9,7 @@ import type {
   Incident,
   IncidentDetail,
   Metric,
+  NotificationStatus,
   PendingApproval,
   Server,
   Stats,
@@ -49,6 +50,14 @@ export function usePendingApprovals() {
 export function useMetrics(serverId: string, minutes: number) {
   const key = `/servers/${serverId}/metrics?minutes=${minutes}`;
   return useSWR<Metric[]>(key, (path: string) => apiGet<Metric[]>(path), SWR_OPTIONS);
+}
+
+export function useNotifications() {
+  return useSWR<NotificationStatus>(
+    "/notifications",
+    (path: string) => apiGet<NotificationStatus>(path),
+    SWR_OPTIONS,
+  );
 }
 
 export function useFaults() {

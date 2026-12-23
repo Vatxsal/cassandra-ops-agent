@@ -1,3 +1,5 @@
+import { CircleCheck } from "lucide-react";
+
 import { humanize, timeAgo } from "@/lib/format";
 import type { Fault } from "@/lib/types";
 
@@ -17,46 +19,47 @@ export function ActiveFaultsTable({
   onClear,
 }: ActiveFaultsTableProps) {
   if (faults.length === 0) {
-    return <EmptyState message="No active faults." />;
+    return <EmptyState icon={CircleCheck} message="No active faults" hint="The fleet is running clean." />;
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-800">
-      <table className="min-w-full divide-y divide-slate-800 text-sm">
-        <thead className="bg-slate-900/60 text-xs uppercase tracking-wide text-slate-400">
+    <div className="surface overflow-hidden">
+      <div className="overflow-x-auto">
+      <table className="min-w-full text-sm">
+        <thead className="border-b border-white/[0.06]">
           <tr>
-            <th className="px-3 py-2 text-left font-medium">Server</th>
-            <th className="px-3 py-2 text-left font-medium">Fault type</th>
-            <th className="px-3 py-2 text-left font-medium">Cause</th>
-            <th className="px-3 py-2 text-left font-medium">Severity</th>
-            <th className="px-3 py-2 text-left font-medium">Started</th>
-            <th className="px-3 py-2 text-right font-medium">Action</th>
+            <th className="eyebrow px-4 py-3 text-left font-semibold">Server</th>
+            <th className="eyebrow px-4 py-3 text-left font-semibold">Fault type</th>
+            <th className="eyebrow px-4 py-3 text-left font-semibold">Cause</th>
+            <th className="eyebrow px-4 py-3 text-left font-semibold">Severity</th>
+            <th className="eyebrow px-4 py-3 text-left font-semibold">Started</th>
+            <th className="eyebrow px-4 py-3 text-right font-semibold">Action</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-800">
+        <tbody className="divide-y divide-white/[0.05]">
           {faults.map((fault) => (
-            <tr key={fault.server_id} className="hover:bg-slate-900/40">
-              <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-200">
+            <tr key={fault.server_id} className="transition hover:bg-white/[0.035]">
+              <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-zinc-100">
                 {fault.server_id}
               </td>
-              <td className="whitespace-nowrap px-3 py-2 text-slate-300">
+              <td className="whitespace-nowrap px-4 py-3 text-zinc-300">
                 {humanize(fault.fault_type)}
               </td>
-              <td className="whitespace-nowrap px-3 py-2 text-slate-400">
+              <td className="whitespace-nowrap px-4 py-3 text-zinc-400">
                 {humanize(fault.cause)}
               </td>
-              <td className="whitespace-nowrap px-3 py-2 tabular-nums text-slate-300">
+              <td className="whitespace-nowrap px-4 py-3 tabular-nums text-zinc-300">
                 {fault.severity.toFixed(2)}
               </td>
-              <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-400">
+              <td className="whitespace-nowrap px-4 py-3 text-xs text-zinc-400">
                 {timeAgo(fault.started_at)}
               </td>
-              <td className="whitespace-nowrap px-3 py-2 text-right">
+              <td className="whitespace-nowrap px-4 py-3 text-right">
                 <button
                   type="button"
                   onClick={() => onClear(fault.server_id)}
                   disabled={disabled}
-                  className="rounded-lg border border-slate-700 px-3 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="btn btn-ghost"
                 >
                   {busyServer === fault.server_id ? "Clearing..." : "Clear"}
                 </button>
@@ -65,6 +68,7 @@ export function ActiveFaultsTable({
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

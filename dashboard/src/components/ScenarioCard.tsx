@@ -1,8 +1,11 @@
+import { FAULT_ICONS } from "./faultMeta";
+
 type ScenarioCardProps = {
   title: string;
   description: string;
   serverId: string;
   faultType: string;
+  cause?: string;
   running: boolean;
   disabled: boolean;
   onRun: () => void;
@@ -13,26 +16,27 @@ export function ScenarioCard({
   description,
   serverId,
   faultType,
+  cause,
   running,
   disabled,
   onRun,
 }: ScenarioCardProps) {
+  const Icon = FAULT_ICONS[cause === "traffic_surge" ? "traffic_surge" : faultType] ?? FAULT_ICONS.high_cpu;
+
   return (
-    <div className="flex flex-col justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+    <div className="surface surface-interactive group flex flex-col justify-between gap-4 p-5">
       <div>
-        <div className="text-sm font-semibold text-slate-100">{title}</div>
-        <p className="mt-1 text-xs text-slate-400">{description}</p>
-        <div className="mt-2 font-mono text-[11px] text-slate-500">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400/20 to-violet-400/20 text-cyan-200 ring-1 ring-inset ring-white/10">
+          <Icon className="h-5 w-5" />
+        </span>
+        <div className="mt-4 text-sm font-semibold text-zinc-100">{title}</div>
+        <p className="mt-1 text-xs leading-relaxed text-zinc-400">{description}</p>
+        <div className="mt-3 inline-flex rounded-md bg-white/[0.05] px-2 py-0.5 font-mono text-[11px] text-zinc-400">
           {serverId} · {faultType}
         </div>
       </div>
-      <button
-        type="button"
-        onClick={onRun}
-        disabled={disabled}
-        className="rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-cyan-950 transition hover:bg-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {running ? "Running..." : "Run"}
+      <button type="button" onClick={onRun} disabled={disabled} className="btn btn-primary w-full">
+        {running ? "Running..." : "Run scenario"}
       </button>
     </div>
   );

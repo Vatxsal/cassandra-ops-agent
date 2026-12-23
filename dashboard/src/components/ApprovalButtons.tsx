@@ -85,7 +85,7 @@ export function ApprovalButtons({
           type="button"
           onClick={approve}
           disabled={busy}
-          className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-emerald-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn btn-success"
         >
           Approve
         </button>
@@ -93,7 +93,7 @@ export function ApprovalButtons({
           type="button"
           onClick={() => setRejecting((current) => !current)}
           disabled={busy}
-          className="rounded-lg border border-red-500/60 px-3 py-1.5 text-xs font-semibold text-red-300 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn btn-danger"
         >
           Reject
         </button>
@@ -105,13 +105,13 @@ export function ApprovalButtons({
             value={reason}
             onChange={(event) => setReason(event.target.value)}
             placeholder="Reason (optional)"
-            className="w-48 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 placeholder:text-slate-500 focus:border-slate-500 focus:outline-none"
+            className="field w-48 py-1 text-xs"
           />
           <button
             type="button"
             onClick={reject}
             disabled={busy}
-            className="rounded-lg bg-red-500 px-3 py-1.5 text-xs font-semibold text-red-950 transition hover:bg-red-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn bg-rose-500 text-white hover:bg-rose-400"
           >
             Confirm reject
           </button>
@@ -122,7 +122,7 @@ export function ApprovalButtons({
               setReason("");
             }}
             disabled={busy}
-            className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn btn-ghost"
           >
             Cancel
           </button>

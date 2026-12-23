@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from ..config import get_settings
-from .routers import approvals, health, incidents, servers, simulator, stats
+from .routers import approvals, health, incidents, notifications, servers, simulator, stats
 
 _LOG = logging.getLogger("opsagent.api")
 
@@ -49,6 +49,7 @@ def create_app() -> FastAPI:
     application.include_router(approvals.router, prefix="/api")
     application.include_router(simulator.router, prefix="/api")
     application.include_router(stats.router, prefix="/api")
+    application.include_router(notifications.router, prefix="/api")
     return application
 
 

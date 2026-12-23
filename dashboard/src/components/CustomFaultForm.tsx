@@ -9,8 +9,7 @@ import { useServers } from "@/lib/hooks";
 const FAULT_TYPES = ["high_cpu", "disk_full", "service_down", "memory_leak"] as const;
 const CAUSES = ["runaway_process", "traffic_surge"] as const;
 
-const FIELD_CLASS =
-  "rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-slate-200 focus:border-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400";
+const FIELD_CLASS = "field";
 
 export type InjectPayload = {
   server_id: string;
@@ -49,13 +48,11 @@ export function CustomFaultForm({ onSubmit, busy }: CustomFaultFormProps) {
   };
 
   return (
-    <form
-      onSubmit={submit}
-      className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"
-    >
-      <h2 className="text-sm font-semibold text-slate-200">Custom fault</h2>
+    <form onSubmit={submit} className="surface p-5">
+      <h2 className="text-sm font-semibold text-zinc-100">Custom fault</h2>
+      <p className="mt-0.5 text-xs text-zinc-500">Pick the exact server, fault and how severe it is.</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="flex flex-col gap-1 text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-xs text-zinc-400">
           Server
           <select
             value={effectiveServerId}
@@ -72,7 +69,7 @@ export function CustomFaultForm({ onSubmit, busy }: CustomFaultFormProps) {
           </select>
         </label>
 
-        <label className="flex flex-col gap-1 text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-xs text-zinc-400">
           Fault type
           <select
             value={faultType}
@@ -88,7 +85,7 @@ export function CustomFaultForm({ onSubmit, busy }: CustomFaultFormProps) {
         </label>
 
         {faultType === "high_cpu" ? (
-          <label className="flex flex-col gap-1 text-xs text-slate-400">
+          <label className="flex flex-col gap-1 text-xs text-zinc-400">
             Cause
             <select
               value={cause}
@@ -104,7 +101,7 @@ export function CustomFaultForm({ onSubmit, busy }: CustomFaultFormProps) {
           </label>
         ) : null}
 
-        <label className="flex flex-col gap-1 text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-xs text-zinc-400">
           Severity
           <div className="flex items-center gap-2">
             <input
@@ -116,7 +113,7 @@ export function CustomFaultForm({ onSubmit, busy }: CustomFaultFormProps) {
               onChange={(event) => setSeverity(Number(event.target.value))}
               className="w-full accent-cyan-400"
             />
-            <span className="w-10 text-right tabular-nums text-slate-300">
+            <span className="w-10 text-right tabular-nums text-zinc-300">
               {severity.toFixed(2)}
             </span>
           </div>
@@ -127,7 +124,7 @@ export function CustomFaultForm({ onSubmit, busy }: CustomFaultFormProps) {
         <button
           type="submit"
           disabled={disabled}
-          className="rounded-lg bg-cyan-500 px-4 py-1.5 text-xs font-semibold text-cyan-950 transition hover:bg-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn btn-primary px-4"
         >
           {busy ? "Injecting..." : "Inject fault"}
         </button>
